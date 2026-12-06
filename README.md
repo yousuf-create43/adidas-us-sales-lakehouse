@@ -12,11 +12,35 @@ The supplied extract contains 9,648 rows. Numeric measures are represented as st
 
 **Grain:** one source sales-summary record. There is no transaction/order/customer identifier in this file. Profiling found repeated retailer/date/geography/product/channel combinations with different measures, and no exact duplicate source rows. Therefore, the pipeline fingerprints all normalized business attributes and measures; it does not deduplicate on the dimensional combination alone. The source retailer ID also maps to multiple retailer names, so the retailer dimension uses the ID + name combination. Do not describe this dataset as transaction-level or customer-level data.
 
+
 ## 2. Architecture
 
-CSV landing -> Bronze Delta (raw strings + ingestion metadata) -> Silver Delta (typed, standardized, deduplicated, quality checked) -> Gold Delta (business aggregates) -> dimensional warehouse (fact + dimensions) -> Spark SQL analytics.
+The project follows a Medallion Lakehouse architecture with Apache Airflow orchestration.
+
+```mermaid
+flowchart TD
+    A["Adidas US Sales CSV<br/>9,648 Records"]
+    B["Databricks Unity Catalog Volume"]
+    C["Bronze Delta<br/>Raw Data + Ingestion Metadata"]
+    D["Silver Delta<br/>Cleaning, Type Casting and Validation"]
+    E["Gold Delta<br/>Daily, Monthly and Product Aggregations"]
+    F["Dimensional Warehouse<br/>Fact Sales + 4 Dimensions"]
+    G["Spark SQL Analytics"]
+    H["Data Quality Checks"]
+
+    I["Apache Airflow DAG"]
+    J["Databricks Job<br/>Notebook Execution"]
+
+    A --> B --> C --> D --> E --> F
+    F --> G
+    F --> H
+    I -->|"Triggers and monitors"| J
+    J --> C
+
+```
 
 ## 3. Databricks setup
+
 
 1. Create a Databricks Free Edition workspace.
 2. Create a GitHub repository and upload this project folder.
@@ -107,3 +131,61 @@ Run the pipeline, then execute SQL in `sql/01_analytics.sql`. Compare:
 - Added idempotent file ingestion, reproducible downstream rebuilds and reconciliation checks.
 
 Do not claim production deployment, orchestration, streaming, SCD Type 2, CI/CD or performance improvements unless you separately implement and demonstrate them.
+
+## 10. Pipeline Orchestration
+
+The complete Adidas US Sales Lakehouse pipeline is orchestrated using **Apache Airflow** and executed on **Databricks**.
+
+- Airflow triggers the Databricks Job using `DatabricksRunNowOperator`.
+- Monitors job execution until completion.
+- Configures retries, retry delays, and execution timeouts.
+- Logs pipeline success and failure through callbacks.
+
+**Orchestration flow:**
+
+Apache Airflow → Databricks Job → Bronze → Silver → Gold → Star Schema → Data Quality Checks
+
+## 11. Project Results
+
+| Component | Result |
+|---|---:|
+| Source records | 9,648 |
+| Bronze records | 9,648 |
+| Valid Silver records | 9,648 |
+| Quarantined records | 0 |
+| Daily sales aggregate | 724 rows |
+| Monthly sales aggregate | 24 rows |
+| Product performance | 6 rows |
+| Retailer dimension | 17 rows |
+| Product dimension | 6 rows |
+| Location dimension | 54 rows |
+| Date dimension | 724 rows |
+| Fact sales | 9,648 rows |
+| Negative sales quality check | 0 |
+| Negative units quality check | 0 |
+
+The Airflow-triggered Databricks Job completed successfully, and the fact table was verified to contain 9,648 rows.
+
+## 12. Technologies Used
+
+- Python
+- PySpark
+- Apache Spark
+- Spark SQL
+- Databricks Free Edition
+- Delta Lake
+- Apache Airflow
+- SQL
+- Git and GitHub
+
+## 13. Key Engineering Concepts
+
+- Medallion architecture
+- ETL pipeline development
+- Data cleaning and type standardization
+- Data quality validation
+- Dimensional modelling
+- Star schema design
+- Fact and dimension tables
+- Pipeline orchestration and monitoring
+- SQL-based business analytics
