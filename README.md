@@ -189,3 +189,11 @@ The Airflow-triggered Databricks Job completed successfully, and the fact table 
 - Fact and dimension tables
 - Pipeline orchestration and monitoring
 - SQL-based business analytics
+
+  ## 14. Pipeline Execution Screenshots
+
+### Apache Airflow – Successful DAG Execution
+![Airflow DAG Success](screenshots/.gitkeep)
+
+### Databricks – Successful Job Execution
+![Databricks Job Success](screenshots/.gitkeep)
